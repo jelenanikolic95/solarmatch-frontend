@@ -16,9 +16,9 @@ export default defineConfig({
     },
   },
   server: {
-    // Forward /api calls to the FastAPI backend (uvicorn on port 8000)
+    // Forward /api calls to the FastAPI backend (uvicorn on port 8000; another one: API_TARGET=...)
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
+      '/api': process.env.API_TARGET ?? 'http://127.0.0.1:8000',
     },
   },
 })
