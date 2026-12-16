@@ -197,6 +197,28 @@ a {
   background: #237a60;
 }
 
+/* Ghost button that turns red on hover, for actions like Withdraw */
+.btn-quiet-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid var(--line);
+}
+
+.btn-quiet-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(200 66 79 / 25%);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #ad3542;
+}
+
 /* ---------- forms ---------- */
 .form-grid {
   display: grid;
@@ -414,6 +436,11 @@ textarea.input {
 .alert-success {
   background: var(--leaf-bg);
   color: var(--leaf);
+}
+
+.alert-info {
+  background: var(--sand);
+  color: var(--ink);
 }
 
 .muted {
