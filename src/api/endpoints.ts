@@ -19,8 +19,11 @@ export const myHouses = () => api.get<OwnerHouse[]>('/houses/mine')
 export const myHouse = (id: number) => api.get<OwnerHouse>(`/houses/mine/${id}`)
 export const houseQuotes = (id: number, sort: QuoteSort) =>
   api.get<HomeownerQuote[]>(`/houses/${id}/quotes?sort=${sort}`)
-export const acceptQuote = (quoteId: number) =>
-  api.post<HomeownerQuote>(`/quotes/${quoteId}/accept`, {})
+/** expectedUpdatedAt: the quote as the homeowner saw it; changed since → 409 "quote_changed". */
+export const acceptQuote = (quoteId: number, expectedUpdatedAt: string) =>
+  api.post<HomeownerQuote>(`/quotes/${quoteId}/accept`, {
+    expected_updated_at: expectedUpdatedAt,
+  })
 
 // Installer
 export const openHouses = (state?: string) =>
