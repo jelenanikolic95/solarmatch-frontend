@@ -1,32 +1,45 @@
-// Types matching the backend's Pydantic schemas.
-// Money and kW arrive as strings ("21000.00") so they stay exact.
+// API types come from the backend's OpenAPI schema: run `npm run gen:api` after a backend
+// change. A renamed or removed field then fails `npm run build` instead of showing up empty.
+import type { components } from './schema'
 
-export type UserRole = 'homeowner' | 'installer'
-export type RoofType = 'asphalt_shingle' | 'metal' | 'tile' | 'flat'
-export type HouseStatus = 'open' | 'closed'
-export type QuoteStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn'
-export type QuoteSort = 'total_price' | 'price_per_watt' | 'warranty'
+type Schemas = components['schemas']
 
-export interface User {
-  id: number
-  email: string
-  name: string
-  role: UserRole
-}
+export type UserRole = Schemas['UserRole']
+export type RoofType = Schemas['RoofType']
+export type HouseStatus = Schemas['HouseStatus']
+export type QuoteStatus = Schemas['QuoteStatus']
+export type QuoteSort = Schemas['QuoteSort']
 
-export interface RegisterIn {
+export type User = Schemas['UserOut']
+export type LoginIn = Schemas['LoginIn']
+
+export type OwnerHouse = Schemas['HouseOwnerOut']
+/** street_address is null until the installer's quote is accepted. */
+export type PublicHouse = Schemas['HousePublicOut']
+export type HouseSummary = Schemas['HouseSummary']
+
+export type Quote = Schemas['QuoteOut']
+export type InstallerQuote = Schemas['InstallerQuoteOut']
+export type HomeownerQuote = Schemas['HomeownerQuoteOut']
+
+// ---------- form data ----------
+// What the inputs hold before sending: empty strings and nulls until filled in.
+// Each one must have exactly the fields of its API input, or the type check fails.
+
+type SameKeys<A, B> = [Exclude<keyof A, keyof B> | Exclude<keyof B, keyof A>] extends [never]
+  ? true
+  : false
+type Assert<T extends true> = T
+
+export interface RegisterFormData {
   name: string
   email: string
   password: string
   role: UserRole | ''
 }
+export type RegisterFormMatchesApi = Assert<SameKeys<RegisterFormData, Schemas['RegisterIn']>>
 
-export interface LoginIn {
-  email: string
-  password: string
-}
-
-export interface HouseCreate {
+export interface HouseFormData {
   street_address: string
   zip_code: string
   state: string
@@ -34,42 +47,9 @@ export interface HouseCreate {
   roof_type: RoofType | ''
   note: string
 }
+export type HouseFormMatchesApi = Assert<SameKeys<HouseFormData, Schemas['HouseCreate']>>
 
-/** A house as its owner sees it (with the address). */
-export interface OwnerHouse {
-  id: number
-  street_address: string
-  zip_code: string
-  state: string
-  avg_monthly_bill: string
-  roof_type: RoofType
-  note: string | null
-  status: HouseStatus
-  created_at: string
-  quote_count: number
-}
-
-/** A house as an installer sees it: the address is null until their quote is accepted. */
-export interface PublicHouse {
-  id: number
-  zip_code: string
-  state: string
-  avg_monthly_bill: string
-  roof_type: RoofType
-  note: string | null
-  status: HouseStatus
-  created_at: string
-  street_address: string | null
-}
-
-export interface HouseSummary {
-  id: number
-  zip_code: string
-  state: string
-  status: HouseStatus
-}
-
-export interface QuoteCreate {
+export interface QuoteFormData {
   system_size_kw: string
   total_price: string
   panel_manufacturer: string
@@ -78,28 +58,4 @@ export interface QuoteCreate {
   annual_production_kwh: number | null
   message: string
 }
-
-export interface Quote {
-  id: number
-  house_id: number
-  system_size_kw: string
-  total_price: string
-  price_per_watt: string
-  panel_manufacturer: string
-  panel_count: number
-  warranty_years: number
-  annual_production_kwh: number
-  message: string | null
-  status: QuoteStatus
-  created_at: string
-  updated_at: string
-}
-
-export interface InstallerQuote extends Quote {
-  house: HouseSummary
-}
-
-/** A quote as the homeowner sees it, with the installer's name. */
-export interface HomeownerQuote extends Quote {
-  installer: { id: number; name: string }
-}
+export type QuoteFormMatchesApi = Assert<SameKeys<QuoteFormData, Schemas['QuoteCreate']>>

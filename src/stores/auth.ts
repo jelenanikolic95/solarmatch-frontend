@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiError } from '@/api/client'
 import * as api from '@/api/endpoints'
-import type { LoginIn, RegisterIn, User } from '@/types/api'
+import type { LoginIn, RegisterFormData, User } from '@/types/api'
 
 /**
  * Who is logged in. The session itself is in httpOnly cookies that only the backend
@@ -39,11 +39,13 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(data: LoginIn) {
     user.value = await api.login(data)
     error.value = null
+    return user.value
   }
 
-  async function register(data: RegisterIn) {
+  async function register(data: RegisterFormData) {
     user.value = await api.register(data)
     error.value = null
+    return user.value
   }
 
   async function logout() {
