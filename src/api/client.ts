@@ -11,12 +11,28 @@ export class ApiError extends Error {
   }
 }
 
-// TEMPORARY: until real login exists, the user is sent as an X-User-Id header.
-// With login, this becomes "Authorization: Bearer <token>".
-let currentUserId: number | null = null
+// Login uses httpOnly cookies set by the backend: JavaScript never sees the tokens, the
+// browser sends them by itself. All this file does is renew an expired access token.
 
-export function setCurrentUserId(id: number | null) {
-  currentUserId = id
+let onSessionExpired: (() => void) | null = null
+
+/** Called when the session can't be renewed (logged out elsewhere, or idle 7+ days). */
+export function setSessionExpiredHandler(handler: () => void) {
+  onSessionExpired = handler
+}
+
+// Parallel requests that all hit an expired token share one refresh call: refresh tokens
+// work only once, so a second refresh with the same cookie would fail.
+let refreshing: Promise<boolean> | null = null
+
+function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch('/api/auth/refresh', { method: 'POST' })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
 }
 
 interface ValidationBody {
@@ -25,20 +41,30 @@ interface ValidationBody {
   errors?: { field: string | null; message: string }[]
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (currentUserId !== null) headers['X-User-Id'] = String(currentUserId)
-
-  let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    return await fetch(`/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Is the backend running?')
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res = await send(method, path, body)
+
+  // The access token lives 15 minutes. On 401, renew it once and repeat the request.
+  // Auth calls are excluded: a wrong password is a 401 too, and must not loop.
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    if (await refreshSession()) {
+      res = await send(method, path, body)
+    }
+    if (res.status === 401) onSessionExpired?.()
   }
 
   if (res.ok) {
